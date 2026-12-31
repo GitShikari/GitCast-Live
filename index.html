@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitCast</title>
+<style>
+body{background:#10141a;color:#eff5fc;font:16px system-ui;margin:7vh auto;width:min(92%,960px)}
+header{display:flex;align-items:center;justify-content:space-between}
+span{color:#71e5bd}video{background:black;width:100%;aspect-ratio:16/9;border-radius:12px}
+</style>
+<header><h1>GitCast</h1><span>Connecting…</span></header>
+<video loop controls autoplay muted playsinline></video>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
+<script>
+const video=document.querySelector('video'), label=document.querySelector('span')
+const url='https://raw.githubusercontent.com/GitShikari/GitCast-Live/live/index.m3u8'
+video.onplaying=()=>label.textContent='Playing'
+video.onwaiting=()=>label.textContent='Buffering…'
+video.onended=()=>label.textContent='Stream ended'
+video.onerror=()=>label.textContent='Playback failed'
+if(window.Hls && Hls.isSupported()){
+  const player=new Hls({liveSyncDurationCount:7,xhrSetup:(xhr,u)=>{if(u.endsWith('.m3u8')) xhr.open('GET',u+'?t='+Math.floor(Date.now()/4000),true)}})
+  player.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal){player.destroy();video.src='demo/index.m3u8';label.textContent=e.details}})
+  player.loadSource(url)
+  player.attachMedia(video)
+}else if(video.canPlayType('application/vnd.apple.mpegurl')) video.src=url
+else label.textContent='HLS unavailable'
+</script>
