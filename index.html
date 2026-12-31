@@ -19,7 +19,7 @@ video.onended=()=>label.textContent='Stream ended'
 video.onerror=()=>label.textContent='Playback failed'
 if(window.Hls && Hls.isSupported()){
   const player=new Hls({liveSyncDurationCount:7,xhrSetup:(xhr,u)=>{if(u.endsWith('.m3u8')) xhr.open('GET',u+'?t='+Math.floor(Date.now()/4000),true)}})
-  player.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal){player.destroy();video.src='demo/index.m3u8';label.textContent=e.details}})
+  player.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal){if(player.url!==url)return;player.loadSource(new URL('demo/index.m3u8',location.href).href);label.textContent='Replay'}})
   player.loadSource(url)
   player.attachMedia(video)
 }else if(video.canPlayType('application/vnd.apple.mpegurl')) video.src=url
