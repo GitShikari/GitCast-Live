@@ -8,18 +8,27 @@ header{display:flex;align-items:center;justify-content:space-between}
 span{color:#71e5bd}video{background:black;width:100%;aspect-ratio:16/9;border-radius:12px}
 </style>
 <header><h1>GitCast</h1><span>Connecting…</span></header>
-<video loop controls autoplay muted playsinline></video>
+<video loop controls autoplay muted playsinline></video><p><a style="color:#71e5bd" href="?replay">Loop replay</a> · <a style="color:#71e5bd" href="./">Live demo</a></p>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 <script>
 const video=document.querySelector('video'), label=document.querySelector('span')
-const url='https://raw.githubusercontent.com/GitShikari/GitCast-Live/live/index.m3u8'
-video.onplaying=()=>label.textContent='Playing'
+const replay=new URL('demo/index.m3u8',location.href).href
+const url=location.search.includes('replay')?replay:'https://raw.githubusercontent.com/GitShikari/GitCast-Live/live/index.m3u8'
+let timer, mode=url===replay?'Replay':'Live demo'
+video.onplaying=()=>{clearTimeout(timer);label.textContent=mode}
 video.onwaiting=()=>label.textContent='Buffering…'
 video.onended=()=>label.textContent='Stream ended'
 video.onerror=()=>label.textContent='Playback failed'
 if(window.Hls && Hls.isSupported()){
   const player=new Hls({liveSyncDurationCount:7,xhrSetup:(xhr,u)=>{if(u.endsWith('.m3u8')) xhr.open('GET',u+'?t='+Math.floor(Date.now()/4000),true)}})
-  player.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal){if(player.url!==url)return;player.loadSource(new URL('demo/index.m3u8',location.href).href);label.textContent='Replay'}})
+  player.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal){fallback()}})
+  function fallback(){
+    if(mode==='Replay')return
+    mode='Replay'
+    player.loadSource(replay)
+    video.play().catch(()=>{})
+  }
+  video.addEventListener('waiting',()=>{clearTimeout(timer);timer=setTimeout(fallback,8000)})
   player.loadSource(url)
   player.attachMedia(video)
 }else if(video.canPlayType('application/vnd.apple.mpegurl')) video.src=url
